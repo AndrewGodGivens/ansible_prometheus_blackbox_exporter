@@ -1,0 +1,13 @@
+---
+- name: Verify standalone service
+  hosts: all
+  become: true
+  tasks:
+    - name: Collect service status
+      service_facts:
+
+    - name: Verify that systemd manages the exporter
+      assert:
+        that:
+          - ansible_facts.services['blackbox-exporter.service'].state == 'running'
+          - ansible_facts.services['blackbox-exporter.service'].status == 'enabled'

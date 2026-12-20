@@ -16,6 +16,16 @@ An Ansible role which installs and configures [Prometheus blackbox_exporter](htt
 
 Ansible 2.8+
 
+For standalone installs, set `blackbox_exporter_run_in_docker: false`.
+The service listens on `127.0.0.1:9115` by default. Set
+`blackbox_exporter_sha256` to the archive digest for the selected version and
+architecture. With ansible-core < 2.16 and target Python >= 3.12, install
+`curl` on the target and gather facts. The fallback uses `sha256sum` when
+a digest is configured.
+
+Docker installs continue to use `blackbox_exporter_docker_image` and require
+the project's compatible `community.docker` collection.
+
 ## Role Variables
 
 You can see all vars in `defaults/main.yml` vars file.

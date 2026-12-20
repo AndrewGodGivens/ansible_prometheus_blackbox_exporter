@@ -1,0 +1,6 @@
+---
+- name: Restart blackbox exporter container
+  community.docker.docker_container:
+    name: "{{ blackbox_exporter_container_name }}"
+    state: started
+    restart: true

@@ -1,36 +1,4 @@
 ---
-- name: Get blackbox exporter
-  become: yes
-  become_user: root
-  get_url:
-    url: "https://github.com/prometheus/blackbox_exporter/releases/download/v{{ blackbox_exporter_version }}/blackbox_exporter-{{ blackbox_exporter_version }}.{{ blackbox_exporter_arch }}.tar.gz"
-    dest: "{{ blackbox_exporter_config_dir }}/sources/blackbox_exporter-{{ blackbox_exporter_version }}.{{ blackbox_exporter_arch }}.tar.gz"
-    mode: 0644
-    owner: root
-    group: root
-
-- name: Unzip blackbox exporter
-  become: yes
-  become_user: root
-  unarchive:
-    remote_src: yes
-    src: "{{ blackbox_exporter_config_dir }}/sources/blackbox_exporter-{{ blackbox_exporter_version }}.{{ blackbox_exporter_arch }}.tar.gz"
-    dest: "{{ blackbox_exporter_config_dir }}/sources/"
-    creates: "{{ blackbox_exporter_config_dir }}/sources/blackbox_exporter-{{ blackbox_exporter_version }}.{{ blackbox_exporter_arch }}/blackbox_exporter"
-
-- name: Copy exporter to PATH
-  become: yes
-  become_user: root
-  copy:
-    remote_src: yes
-    src: "{{ blackbox_exporter_config_dir }}/sources/blackbox_exporter-{{ blackbox_exporter_version }}.{{ blackbox_exporter_arch }}/blackbox_exporter"
-    dest: /usr/local/bin/blackbox_exporter
-    mode: 0755
-    owner: root
-    group: root
-  notify:
-    - Restart blackbox exporter
-
 - name: Create blackbox exporter user
   user:
     name: "{{ blackbox_exporter_user }}"
@@ -56,7 +24,5 @@
   systemd:
     name: "blackbox-exporter.service"
     enabled: yes
-    daemon_reload: yes
+    daemon_reload: "{{ systemd_unitfile.changed }}"
     state: started
-  when:
-    - systemd_unitfile.changed

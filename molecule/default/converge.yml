@@ -2,8 +2,15 @@
 - name: Converge
   hosts: all
   become: true
-
-  tasks:
-    - name: Echo
-      debug:
-        msg: "Implement something useful here"
+  roles:
+    - role: sorrowless.prometheus_blackbox_exporter
+      blackbox_exporter_run_in_docker: false
+  post_tasks:
+    - name: Check that the standalone exporter serves metrics
+      uri:
+        url: http://127.0.0.1:9115/metrics
+        return_content: true
+      register: blackbox_metrics
+      until: "'blackbox_exporter_build_info' in blackbox_metrics.content | default('')"
+      retries: 5
+      delay: 1

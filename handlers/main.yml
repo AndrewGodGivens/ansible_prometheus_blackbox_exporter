@@ -3,10 +3,8 @@
   service:
     name: blackbox-exporter.service
     state: restarted
+  when: not blackbox_exporter_run_in_docker | bool
 
 - name: Restart blackbox exporter docker
-  community.docker.docker_container:
-    name: "{{ blackbox_exporter_container_name }}"
-    state: started
-    restart: true
-  when: blackbox_exporter_run_in_docker
+  include_tasks: "{{ role_path }}/handlers/restart_docker.yml"
+  when: blackbox_exporter_run_in_docker | bool

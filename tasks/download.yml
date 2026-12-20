@@ -1,0 +1,41 @@
+---
+- name: Get blackbox exporter
+  become: yes
+  get_url:
+    url: "{{ release_url }}"
+    dest: "{{ archive_path }}"
+    checksum: "{{ 'sha256:' ~ blackbox_exporter_sha256 if blackbox_exporter_sha256 else omit }}"
+    mode: '0644'
+    owner: root
+    group: root
+  when: not use_curl | bool
+
+# Python 3.12 removed HTTPSConnection.cert_file used by older get_url versions.
+- name: Download blackbox exporter with curl on legacy Ansible
+  become: yes
+  when: use_curl | bool
+  block:
+    - name: Check cached archive
+      stat:
+        path: "{{ archive_path }}"
+        checksum_algorithm: sha256
+        get_checksum: "{{ blackbox_exporter_sha256 | length > 0 }}"
+      register: blackbox_archive
+
+    - name: Fetch and verify archive before replacing the cached file
+      shell: |
+        set -eu
+        archive={{ archive_path | quote }}
+        tmp=$(mktemp "$archive.XXXXXX")
+        trap 'rm -f "$tmp"' EXIT
+        curl -q --fail --silent --show-error --location --proto '=https' --retry 3 \
+          --output "$tmp" {{ release_url | quote }}
+        {% if blackbox_exporter_sha256 %}
+        printf '%s  %s\n' {{ blackbox_exporter_sha256 | quote }} "$tmp" | sha256sum -c -
+        {% endif %}
+        chmod 0644 "$tmp"
+        mv -f "$tmp" "$archive"
+      when: >-
+        not blackbox_archive.stat.exists or
+        (blackbox_exporter_sha256 | length > 0 and
+         blackbox_archive.stat.checksum != blackbox_exporter_sha256)
